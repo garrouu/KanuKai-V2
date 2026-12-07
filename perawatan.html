@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perawatan Furniture | KanuKai</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/auth.js"></script>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="index.html" class="logo">KanuKai</a>
+
+      <div class="nav-search-bar" onclick="bukaCari()">
+        <input type="text" placeholder="Cari layanan atau pengrajin..." readonly>
+        <button type="button" class="nav-search-btn">🔍 Cari</button>
+      </div>
+
+      <div class="nav-links">
+        <a href="index.html">Beranda</a>
+        <a href="pembuatan.html">Pembuatan</a>
+        <a href="perawatan.html" class="aktif">Perawatan</a>
+        <a href="customer.html">Negosiasi</a>
+      </div>
+
+      <div class="nav-icons">
+        <div id="nav-akun"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div class="hero-wrap">
+      <header class="hero hero-compact">
+        <div class="hero-card">
+          <span class="hero-pill">✦ LAYANAN PERAWATAN & PERBAIKAN</span>
+          <h1>Formulir Perawatan Furniture</h1>
+          <p>Jelaskan kondisi furnituremu, lalu langsung masuk ke <strong>Menu Negosiasi</strong> untuk membandingkan penawaran para pengrajin.</p>
+        </div>
+      </header>
+    </div>
+
+    <section class="section">
+      <form class="form" id="form-perawatan" onsubmit="kirimFormPerawatan(event)">
+
+        <div class="row">
+          <div class="field">
+            <label for="furniture-rawat">Jenis Furniture</label>
+            <select id="furniture-rawat" onchange="ubahEstimasiRawat()">
+              <option value="Meja">Meja</option>
+              <option value="Lemari">Lemari</option>
+              <option value="Rak">Rak</option>
+              <option value="Kursi">Kursi</option>
+              <option value="Dipan">Dipan / Ranjang</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="jenis-rawat">Jenis Perawatan</label>
+            <select id="jenis-rawat" onchange="ubahEstimasiRawat()">
+              <option value="Perbaikan">Perbaikan Struktur</option>
+              <option value="Finishing / Pengecatan">Finishing / Pengecatan</option>
+              <option value="Perawatan Permukaan">Perawatan Permukaan</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="kayu-rawat">Jenis Kayu</label>
+            <select id="kayu-rawat">
+              <option value="Tidak Tahu">Tidak Tahu</option>
+              <option value="Jati">Jati</option>
+              <option value="Mahoni">Mahoni</option>
+              <option value="Pinus">Pinus</option>
+              <option value="Plywood">Plywood</option>
+              <option value="Blockboard">Blockboard</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="lokasi-rawat">Lokasi Pengerjaan</label>
+          <select id="lokasi-rawat">
+            <option value="Pengrajin datang ke rumah customer">Pengrajin datang ke rumah customer</option>
+            <option value="Furniture dijemput ke bengkel pengrajin">Furniture dijemput ke bengkel pengrajin</option>
+          </select>
+        </div>
+
+        <div class="estimasi-box">
+          <div>
+            <small>Perkiraan Durasi Perawatan</small>
+            <strong id="est-rawat-waktu">2–4 hari</strong>
+          </div>
+          <div>
+            <small>Kisaran Biaya Awal</small>
+            <strong id="est-rawat-harga">Rp250.000 – Rp450.000</strong>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="kondisi-rawat">Kondisi Furniture</label>
+          <textarea id="kondisi-rawat" rows="4" required placeholder="Contoh: kaki meja goyang, engsel pintu lemari lepas, atau permukaan kayu tergores"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="foto-kondisi">Foto Kondisi Furniture (opsional, maks 3 gambar)</label>
+          <input id="foto-kondisi" type="file" accept="image/*" multiple onchange="previewFotoPerawatan()">
+          <div class="preview-foto" id="preview-perawatan"></div>
+        </div>
+
+        <button class="btn" type="submit">Lanjut ke Menu Negosiasi →</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-bottom">© 2026 KanuKai — Perawatan & Restorasi Furniture Terpercaya.</div>
+  </footer>
+
+  <script>jagaHalaman("customer", "perawatan.html");</script>
+  <script src="js/perawatan.js"></script>
+</body>
+</html>
