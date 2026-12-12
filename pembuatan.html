@@ -45,88 +45,108 @@
 
     <section class="section">
       <form class="form" id="form-pembuatan" onsubmit="kirimFormPembuatan(event)">
+
+        <!-- INDIKATOR LANGKAH -->
+        <div class="wizard-progres" id="wizard-progres">
+          <div class="wizard-titik aktif"><span>1</span><small>Furniture</small></div>
+          <div class="wizard-titik"><span>2</span><small>Ukuran</small></div>
+          <div class="wizard-titik"><span>3</span><small>Foto &amp; Cek</small></div>
+        </div>
+
         <p class="form-error" id="form-error"></p>
 
-        <div class="row-2">
+        <!-- LANGKAH 1: PILIH FURNITURE & KAYU -->
+        <div class="langkah aktif" id="langkah-1">
           <div class="field">
-            <label for="jenis">Jenis Furniture</label>
-            <select id="jenis" onchange="ubahEstimasi()">
-              <option value="Meja">Meja</option>
-              <option value="Rak">Rak</option>
-              <option value="Lemari">Lemari</option>
-              <option value="Kursi">Kursi / Bangku</option>
-              <option value="Dipan">Dipan / Ranjang</option>
-            </select>
+            <label>Mau dibuatkan furniture apa?</label>
+            <div class="kartu-grid" id="pilih-jenis"></div>
           </div>
+          <div class="field">
+            <label>Pilih jenis kayu</label>
+            <div class="kartu-grid" id="pilih-kayu"></div>
+          </div>
+        </div>
+
+        <!-- LANGKAH 2: UKURAN & DETAIL -->
+        <div class="langkah" id="langkah-2">
           <div class="field">
             <label for="judul-custom">Nama / Model Singkat</label>
-            <input type="text" id="judul-custom" placeholder="Contoh: Meja Kerja Minimalis" required>
+            <input type="text" id="judul-custom" placeholder="Contoh: Meja Kerja Minimalis">
+          </div>
+
+          <div class="field">
+            <label>Ukuran Furniture (cm)</label>
+            <div class="preset-chips" id="preset-ukuran"></div>
+            <div class="row-ukuran">
+              <div class="field"><label for="panjang">Panjang</label><input id="panjang" type="number" min="10" max="500" placeholder="cm" oninput="ubahEstimasi()"></div>
+              <div class="field"><label for="lebar">Lebar</label><input id="lebar" type="number" min="10" max="500" placeholder="cm" oninput="ubahEstimasi()"></div>
+              <div class="field"><label for="tinggi">Tinggi</label><input id="tinggi" type="number" min="10" max="400" placeholder="cm" oninput="ubahEstimasi()"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Warna / Finishing</label>
+            <div class="warna-pilihan" id="pilih-warna"></div>
+            <input type="text" id="warna-lain" placeholder="Tulis warna yang kamu mau" style="display:none; margin-top:10px;">
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label>Jumlah Laci / Rak</label>
+              <div class="stepper">
+                <button type="button" onclick="ubahLaci(-1)">−</button>
+                <input type="number" id="jumlah-laci" value="0" readonly>
+                <button type="button" onclick="ubahLaci(1)">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Cara Menerima</label>
+              <div class="kartu-grid kartu-grid-2" id="pilih-cara"></div>
+            </div>
           </div>
         </div>
 
-        <div class="field">
-          <label>Ukuran Furniture (cm)</label>
-          <div class="row">
-            <input id="panjang" placeholder="Panjang (cm)" type="number" min="10" max="500" required oninput="ubahEstimasi()">
-            <input id="lebar" placeholder="Lebar (cm)" type="number" min="10" max="500" required oninput="ubahEstimasi()">
-            <input id="tinggi" placeholder="Tinggi (cm)" type="number" min="10" max="400" required oninput="ubahEstimasi()">
+        <!-- LANGKAH 3: FOTO & RINGKASAN -->
+        <div class="langkah" id="langkah-3">
+          <div class="field">
+            <label for="deskripsi">Deskripsi &amp; Permintaan Khusus (opsional)</label>
+            <textarea id="deskripsi" rows="3" placeholder="Contoh: sudut meja dibuat agak membulat, ada lubang kabel di sisi kanan"></textarea>
           </div>
-        </div>
 
-        <fieldset class="field" style="border: 0;">
-          <legend>Pilih Jenis Kayu</legend>
-          <div class="opts" id="opsi-kayu">
-            <label><input type="radio" name="kayu" value="Jati" onchange="pilihKayuUI()"> Jati</label>
-            <label><input type="radio" name="kayu" value="Mahoni" onchange="pilihKayuUI()"> Mahoni</label>
-            <label><input type="radio" name="kayu" value="Pinus" onchange="pilihKayuUI()"> Pinus</label>
-            <label><input type="radio" name="kayu" value="Plywood" onchange="pilihKayuUI()"> Plywood</label>
-            <label class="off" title="Stok bahan Blockboard sedang tidak tersedia">
-              <input type="radio" name="kayu" value="Blockboard" disabled> Blockboard (Stok Habis)
+          <div class="field">
+            <label>Foto Referensi Desain (opsional)</label>
+            <label class="area-foto" id="area-foto" for="foto-desain">
+              <span class="ikon-foto">📷</span>
+              <strong>Ketuk untuk pilih foto, atau tarik ke sini</strong>
+              <small id="info-foto">Maksimal 3 foto</small>
             </label>
+            <input type="file" id="foto-desain" accept="image/*" multiple style="display:none;" onchange="terimaFoto(this.files)">
+            <div class="preview-foto" id="preview-pembuatan"></div>
           </div>
-        </fieldset>
 
-        <div class="estimasi-box">
-          <div>
-            <small>Perkiraan Waktu Pengerjaan</small>
-            <strong id="est-waktu">14–25 hari</strong>
-          </div>
-          <div>
-            <small>Kisaran Harga Pasar Awal</small>
-            <strong id="est-harga">Rp2.300.000 – Rp3.350.000</strong>
-          </div>
-        </div>
-
-        <div class="row">
           <div class="field">
-            <label for="warna">Warna / Finishing</label>
-            <input id="warna" placeholder="Contoh: Natural Matte">
+            <label for="budget">Budget Maksimal (opsional)</label>
+            <input type="number" id="budget" min="10000" step="50000" placeholder="Contoh: 2500000 (membantu pengrajin menawar)">
           </div>
+
           <div class="field">
-            <label for="jumlah-laci">Jumlah Laci / Rak</label>
-            <input id="jumlah-laci" type="number" min="0" max="30" placeholder="0">
-          </div>
-          <div class="field">
-            <label for="cara-terima">Cara Menerima</label>
-            <select id="cara-terima">
-              <option value="Pengrajin Mengantar">Pengrajin Mengantar</option>
-              <option value="Customer Mengambil">Customer Mengambil</option>
-            </select>
+            <label>Cek Pesananmu</label>
+            <div class="ringkas-box" id="ringkas-box"></div>
           </div>
         </div>
 
-        <div class="field">
-          <label for="deskripsi">Deskripsi & Permintaan Khusus</label>
-          <textarea id="deskripsi" rows="3" placeholder="Contoh: sudut meja dibuat agak membulat, ada lubang kabel di sisi kanan"></textarea>
+        <!-- BAR BAWAH: ESTIMASI HARGA + TOMBOL (selalu terlihat) -->
+        <div class="wizard-bar">
+          <div class="wizard-harga">
+            <small>Perkiraan harga pasar awal</small>
+            <strong id="est-harga">Rp0 – Rp0</strong>
+            <small>⏱ <span id="est-waktu">-</span></small>
+          </div>
+          <div class="wizard-tombol">
+            <button type="button" class="btn btn-garis" id="btn-kembali" onclick="kembaliLangkah()">← Kembali</button>
+            <button type="submit" class="btn" id="btn-lanjut">Lanjut →</button>
+          </div>
         </div>
-
-        <div class="field">
-          <label for="foto-desain">Foto Referensi Desain (opsional, maks 3 gambar)</label>
-          <input id="foto-desain" type="file" accept="image/*" multiple onchange="previewFotoPembuatan()">
-          <div class="preview-foto" id="preview-pembuatan"></div>
-        </div>
-
-        <button class="btn" type="submit">Lanjut ke Menu Negosiasi →</button>
       </form>
     </section>
   </main>
