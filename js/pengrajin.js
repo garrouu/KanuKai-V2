@@ -1,10 +1,8 @@
-// =========================================================
 // DASHBOARD PENGRAJIN (pengrajin.html)
 // 1. Orderan Masuk (semua pengrajin bisa ambil & ajukan harga)
 // 2. Negosiasi Saya (Terima / Tolak / Nego Balik + saran cepat)
 // 3. Proyek & Update Progres Pengerjaan
 // 4. Edit Profil & Keahlian
-// =========================================================
 
 jagaHalaman("pengrajin");
 
@@ -160,7 +158,13 @@ function renderNegosiasiSaya(wadah, daftar, saya) {
     });
     offerBox.appendChild(riwayatBox);
 
+    // Penghitung nego yang sudah terpakai (maksimal 3 kali per pihak)
+    if (t.status === "aktif") {
+      offerBox.appendChild(buatEl("div", "Nego terpakai — kamu: " + hitungNego(t, "pengrajin") + "/" + MAKS_NEGO + " • customer: " + hitungNego(t, "customer") + "/" + MAKS_NEGO, "meta"));
+    }
+
     if (isGiliran) {
+      var sisa = sisaNego(t, "pengrajin");
       var aksi = buatEl("div", "", "aksi-nego");
 
       var btnTerima = buatEl("button", "✓ Terima Harga Customer", "btn btn-hijau btn-kecil");
@@ -212,7 +216,7 @@ function renderNegosiasiSaya(wadah, daftar, saya) {
       formNego.appendChild(btnKirim);
       formNego.appendChild(saranBox);
 
-      var btnNego = buatEl("button", "⇄ Nego Balik", "btn btn-garis btn-kecil");
+      var btnNego = buatEl("button", "⇄ Nego Balik (sisa " + sisa + "x)", "btn btn-garis btn-kecil");
       btnNego.type = "button";
       btnNego.onclick = (function (fn, inp) {
         return function () {
@@ -234,10 +238,14 @@ function renderNegosiasiSaya(wadah, daftar, saya) {
       })(p.id, t.id);
 
       aksi.appendChild(btnTerima);
-      aksi.appendChild(btnNego);
+      if (sisa > 0) aksi.appendChild(btnNego);
       aksi.appendChild(btnTolak);
       offerBox.appendChild(aksi);
-      offerBox.appendChild(formNego);
+      if (sisa > 0) {
+        offerBox.appendChild(formNego);
+      } else {
+        offerBox.appendChild(buatEl("p", "Batas nego kamu sudah habis (" + MAKS_NEGO + " dari " + MAKS_NEGO + "). Pilih Terima atau Tolak harga customer.", "hint"));
+      }
     } else if (t.status === "aktif") {
       offerBox.appendChild(buatEl("p", "Penawaranmu sedang ditinjau oleh customer. Tunggu customer memilih Terima, Tolak, atau Nego.", "hint"));
     }

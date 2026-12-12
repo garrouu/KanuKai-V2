@@ -67,8 +67,14 @@ function buatKartuPenawaranCustomer(p, t) {
   });
   card.appendChild(riwayatBox);
 
+  // Penghitung nego yang sudah terpakai (maksimal 3 kali per pihak)
+  if (t.status === "aktif") {
+    card.appendChild(buatEl("div", "Nego terpakai — kamu: " + hitungNego(t, "customer") + "/" + MAKS_NEGO + " • " + t.pengrajinNama + ": " + hitungNego(t, "pengrajin") + "/" + MAKS_NEGO, "meta"));
+  }
+
   // Tombol aksi negosiasi (Terima / Tolak / Nego Harga + chip saran cepat)
   if (isGiliran) {
+    var sisa = sisaNego(t, "customer");
     var aksi = buatEl("div", "", "aksi-nego");
 
     var btnTerima = buatEl("button", "✓ Terima Harga", "btn btn-hijau btn-kecil");
@@ -116,7 +122,7 @@ function buatKartuPenawaranCustomer(p, t) {
     formNego.appendChild(btnKirimNego);
     formNego.appendChild(saranBox);
 
-    var btnNego = buatEl("button", "⇄ Nego Harga Lain", "btn btn-garis btn-kecil");
+    var btnNego = buatEl("button", "⇄ Nego Harga Lain (sisa " + sisa + "x)", "btn btn-garis btn-kecil");
     btnNego.type = "button";
     btnNego.onclick = function () {
       formNego.classList.toggle("buka");
@@ -134,10 +140,14 @@ function buatKartuPenawaranCustomer(p, t) {
     };
 
     aksi.appendChild(btnTerima);
-    aksi.appendChild(btnNego);
+    if (sisa > 0) aksi.appendChild(btnNego);
     aksi.appendChild(btnTolak);
     card.appendChild(aksi);
-    card.appendChild(formNego);
+    if (sisa > 0) {
+      card.appendChild(formNego);
+    } else {
+      card.appendChild(buatEl("p", "Batas nego kamu sudah habis (" + MAKS_NEGO + " dari " + MAKS_NEGO + "). Pilih Terima atau Tolak penawaran ini.", "hint"));
+    }
   } else if (t.status === "aktif" && t.giliran === "pengrajin") {
     card.appendChild(buatEl("p", "Harga nego kamu sudah terkirim. Menunggu " + t.pengrajinNama + " memilih Terima, Tolak, atau Nego Balik.", "hint"));
   }

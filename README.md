@@ -1,9 +1,9 @@
 # KanuKai — Platform Jasa Pembuatan & Perawatan Furniture
 
-Website interaktif menggunakan **HTML, CSS, dan JavaScript murni** 
+Website interaktif menggunakan **HTML, CSS, dan JavaScript** 
 
 ## Fitur Utama
-1. **UI Modern**: Top search bar interaktif, tombol shortcut cepat layanan di bawah hero, kartu partner pengrajin terverifikasi, chip saran harga nego cepat, dan navigasi bawah khusus HP.
+1. **UI Modern**: Top search bar, tombol shortcut, kartu partner pengrajin terverifikasi, chip saran harga nego cepat, dan navigasi bawah khusus HP.
 2. **Pencarian Global (`🔍 Cari`)**: Aktif di semua halaman untuk mencari layanan, pengrajin terverifikasi, dan pesanan aktif.
 3. **Sistem Negosiasi Dua Arah Tanpa Chat**:
    - Berlaku untuk layanan **Pembuatan** dan **Perawatan** furniture.

@@ -1,7 +1,5 @@
-// =========================================================
 // KANUKAI — CORE AUTH, DATA PESANAN, NEGOSIASI, SEARCH & UI
 // Semua data disimpan di localStorage (khusus simulasi frontend)
-// =========================================================
 
 var KUNCI_USER = "kanukai_users_v3";
 var KUNCI_SESI = "kanukai_sesi_v3";
@@ -17,6 +15,10 @@ var TAHAP_PROGRES = [
   "Siap Antar",
   "Selesai"
 ];
+
+// Batas nego: setiap pihak (customer / pengrajin) maksimal 3 kali mengajukan nego
+// pada satu penawaran. Setelah itu hanya boleh Terima atau Tolak.
+var MAKS_NEGO = 3;
 
 // ---------- HELPER FORMAT & WAKTU ----------
 
@@ -341,10 +343,33 @@ function simpanPesanan(layanan, judul, detail, foto) {
   };
   daftar.push(baru);
   simpanSemuaPesanan(daftar);
+
+  // notifikasi: pengrajin dapat pesanan baru, admin ikut memantau
+  buatNotifKePengrajin("📦", "Pesanan baru: " + baru.judul + " (" + baru.kode + ") menunggu penawaranmu.", "pengrajin.html");
+  buatNotif("role:admin", "📦", "Pesanan baru " + baru.kode + " dari " + baru.customerNama + ": " + baru.judul, "admin.html");
   return baru;
 }
 
 // ---------- LOGIKA NEGOSIASI DUA ARAH (TANPA CHAT) ----------
+
+// Menghitung berapa kali satu pihak ("customer" / "pengrajin") sudah mengajukan nego
+// pada satu penawaran. Penawaran awal pengrajin tidak dihitung sebagai nego.
+function hitungNego(tawaran, oleh) {
+  var jumlah = 0;
+  tawaran.riwayat.forEach(function (r) {
+    if (r.oleh === oleh && r.aksi.indexOf("nego") !== -1) {
+      jumlah++;
+    }
+  });
+  return jumlah;
+}
+
+// Sisa kesempatan nego untuk satu pihak
+function sisaNego(tawaran, oleh) {
+  var sisa = MAKS_NEGO - hitungNego(tawaran, oleh);
+  if (sisa < 0) sisa = 0;
+  return sisa;
+}
 
 function ajukanPenawaranAwal(pesananId, hargaAngka, estimasiHari) {
   var sesi = ambilSesi();
@@ -386,6 +411,7 @@ function ajukanPenawaranAwal(pesananId, hargaAngka, estimasiHari) {
       });
       p.status = "negosiasi";
       simpanSemuaPesanan(daftar);
+      buatNotif(p.customerEmail, "💰", user.nama + " mengajukan penawaran " + formatRupiah(hargaAngka) + " untuk " + p.judul + " (" + p.kode + ")", "customer.html");
       return true;
     }
   }
@@ -408,6 +434,7 @@ function responNegosiasi(pesananId, tawaranId, aksi, hargaBaru) {
           if (aksi === "nego") {
             var nominal = Number(hargaBaru);
             if (!nominal || nominal < 10000) return false;
+            if (hitungNego(t, sesi.role) >= MAKS_NEGO) return false;   // batas nego habis
             t.harga = nominal;
             t.giliran = (sesi.role === "customer") ? "pengrajin" : "customer";
             t.riwayat.push({
@@ -445,6 +472,7 @@ function responNegosiasi(pesananId, tawaranId, aksi, hargaBaru) {
               if (p.penawaran[k].id !== tawaranId && p.penawaran[k].status === "aktif") {
                 p.penawaran[k].status = "ditolak";
                 p.penawaran[k].giliran = "";
+                buatNotif(p.penawaran[k].pengrajinEmail, "ℹ️", "Penawaranmu untuk " + p.judul + " (" + p.kode + ") tidak terpilih karena customer sudah deal dengan pengrajin lain.", "pengrajin.html");
               }
             }
             p.status = "deal";
@@ -457,6 +485,7 @@ function responNegosiasi(pesananId, tawaranId, aksi, hargaBaru) {
           }
 
           simpanSemuaPesanan(daftar);
+          notifResponNegosiasi(p, t, aksi, sesi);
           return true;
         }
       }
@@ -477,6 +506,10 @@ function bayarPesananEscrow(pesananId, metode) {
         status: "Dana ditahan aman oleh Escrow KanuKai"
       };
       simpanSemuaPesanan(daftar);
+      if (daftar[i].pemenang) {
+        buatNotif(daftar[i].pemenang.pengrajinEmail, "💳", "Pembayaran Escrow diterima untuk " + daftar[i].judul + " (" + daftar[i].kode + "). Silakan mulai mengerjakan!", "pengrajin.html");
+        buatNotif("role:admin", "💳", "Dana Escrow masuk " + formatRupiah(daftar[i].pemenang.hargaFinal) + " untuk " + daftar[i].kode + ".", "admin.html");
+      }
       return true;
     }
   }
@@ -501,6 +534,12 @@ function updateProgresPesanan(pesananId, tahapBaru) {
         }
       }
       simpanSemuaPesanan(daftar);
+      if (daftar[i].status === "selesai") {
+        buatNotif(daftar[i].customerEmail, "✅", "Pesananmu " + daftar[i].judul + " (" + daftar[i].kode + ") sudah SELESAI. Yuk beri ulasan!", "customer.html");
+        buatNotif("role:admin", "✅", "Pesanan " + daftar[i].kode + " telah selesai dikerjakan.", "admin.html");
+      } else {
+        buatNotif(daftar[i].customerEmail, "🔨", "Progres " + daftar[i].judul + " (" + daftar[i].kode + "): " + TAHAP_PROGRES[tahapBaru], "customer.html");
+      }
       return true;
     }
   }
@@ -528,6 +567,7 @@ function kirimUlasanPesanan(pesananId, rating, komentar) {
           }
         }
         simpanUsers(users);
+        buatNotif(daftar[i].pemenang.pengrajinEmail, "⭐", "Ulasan baru (" + Number(rating) + "/5) dari " + daftar[i].customerNama + " untuk " + daftar[i].judul + ".", "pengrajin.html");
       }
       simpanSemuaPesanan(daftar);
       return true;
@@ -540,6 +580,7 @@ function resetDataDemo() {
   localStorage.removeItem(KUNCI_USER);
   localStorage.removeItem(KUNCI_PESANAN);
   localStorage.removeItem(KUNCI_SESI);
+  localStorage.removeItem(KUNCI_NOTIF);
   ambilUsers();
   ambilPesanan();
   location.href = "index.html";
@@ -888,6 +929,9 @@ function prosesDaftar(event) {
 
   users.push(userBaru);
   simpanUsers(users);
+  if (role === "pengrajin") {
+    buatNotif("role:admin", "🛠️", "Pengrajin baru mendaftar: " + userBaru.nama + " (" + userBaru.kota + "). Menunggu verifikasi.", "admin.html");
+  }
   selesaiMasuk(userBaru);
 }
 
@@ -936,6 +980,8 @@ function updateNavbar() {
 
   var wrap = buatEl("div", "", "nav-user-box");
 
+  wrap.appendChild(buatLonceng());
+
   var labelRole = sesi.role.charAt(0).toUpperCase() + sesi.role.slice(1);
   var pill = buatEl("span", labelRole, "nav-user-pill");
   wrap.appendChild(pill);
@@ -950,6 +996,264 @@ function updateNavbar() {
   wrap.appendChild(btnKeluar);
 
   el.appendChild(wrap);
+}
+
+// =========================================================
+// NOTIFIKASI (LONCENG 🔔) — untuk customer, pengrajin, dan admin
+// Data disimpan di localStorage. Setiap notifikasi punya penerima:
+//   - email pengguna  -> hanya untuk orang itu
+//   - "role:admin"    -> untuk semua admin
+// =========================================================
+
+var KUNCI_NOTIF = "kanukai_notif_v3";
+var jumlahNotifTerakhir = -1;
+
+function ambilNotif() {
+  var data = localStorage.getItem(KUNCI_NOTIF);
+  if (data == null) return [];
+  return JSON.parse(data);
+}
+
+function simpanNotif(daftar) {
+  localStorage.setItem(KUNCI_NOTIF, JSON.stringify(daftar));
+}
+
+// Membuat satu notifikasi baru.
+// untuk  = email penerima, atau "role:admin"
+// tautan = halaman yang dibuka saat notifikasi diklik
+function buatNotif(untuk, ikon, teks, tautan) {
+  if (!untuk) return;
+  var daftar = ambilNotif();
+  daftar.push({
+    id: "ntf-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+    untuk: untuk,
+    ikon: ikon,
+    teks: teks,
+    tautan: tautan,
+    waktu: waktuSekarang(),
+    dibaca: false
+  });
+  // simpan maksimal 150 notifikasi supaya localStorage tidak penuh
+  if (daftar.length > 150) {
+    daftar = daftar.slice(daftar.length - 150);
+  }
+  simpanNotif(daftar);
+}
+
+// Kirim notifikasi ke SEMUA pengrajin yang sudah diverifikasi
+function buatNotifKePengrajin(ikon, teks, tautan) {
+  var users = ambilUsers();
+  for (var i = 0; i < users.length; i++) {
+    if (users[i].role === "pengrajin" && users[i].verified) {
+      buatNotif(users[i].email, ikon, teks, tautan);
+    }
+  }
+}
+
+// Notifikasi milik orang yang sedang login (urutan: terbaru di atas)
+function notifSaya() {
+  var sesi = ambilSesi();
+  if (!sesi) return [];
+  var hasil = [];
+  ambilNotif().forEach(function (n) {
+    var milikku = (n.untuk === sesi.email) || (sesi.role === "admin" && n.untuk === "role:admin");
+    if (milikku) hasil.push(n);
+  });
+  hasil.reverse();
+  return hasil;
+}
+
+function hitungNotifBaru() {
+  var jumlah = 0;
+  notifSaya().forEach(function (n) {
+    if (!n.dibaca) jumlah++;
+  });
+  return jumlah;
+}
+
+function tandaiNotifDibaca(id) {
+  var daftar = ambilNotif();
+  daftar.forEach(function (n) {
+    if (n.id === id) n.dibaca = true;
+  });
+  simpanNotif(daftar);
+}
+
+function tandaiSemuaNotifDibaca() {
+  var sesi = ambilSesi();
+  if (!sesi) return;
+  var daftar = ambilNotif();
+  daftar.forEach(function (n) {
+    var milikku = (n.untuk === sesi.email) || (sesi.role === "admin" && n.untuk === "role:admin");
+    if (milikku) n.dibaca = true;
+  });
+  simpanNotif(daftar);
+  perbaruiLonceng();
+}
+
+// ---------- TAMPILAN LONCENG ----------
+
+// Dipanggil dari updateNavbar(): mengembalikan elemen lonceng + panelnya
+function buatLonceng() {
+  var wrap = buatEl("div", "", "lonceng-wrap");
+  wrap.id = "lonceng-wrap";
+
+  var tombol = buatEl("button", "🔔", "lonceng-btn");
+  tombol.type = "button";
+  tombol.id = "lonceng-btn";
+  tombol.title = "Notifikasi";
+  tombol.onclick = function (e) {
+    e.stopPropagation();
+    gantiPanelNotif();
+  };
+
+  var badge = buatEl("span", "", "lonceng-badge");
+  badge.id = "lonceng-badge";
+  tombol.appendChild(badge);
+
+  var panel = buatEl("div", "", "lonceng-panel");
+  panel.id = "lonceng-panel";
+  panel.onclick = function (e) { e.stopPropagation(); };
+
+  wrap.appendChild(tombol);
+  wrap.appendChild(panel);
+  perbaruiLonceng();
+  return wrap;
+}
+
+function gantiPanelNotif() {
+  var panel = document.getElementById("lonceng-panel");
+  if (!panel) return;
+  if (panel.classList.contains("buka")) {
+    panel.classList.remove("buka");
+  } else {
+    isiPanelNotif();
+    panel.classList.add("buka");
+  }
+}
+
+function tutupPanelNotif() {
+  var panel = document.getElementById("lonceng-panel");
+  if (panel) panel.classList.remove("buka");
+}
+
+// Memperbarui angka merah di lonceng (dan isi panel kalau sedang terbuka)
+function perbaruiLonceng() {
+  var badge = document.getElementById("lonceng-badge");
+  if (!badge) return;
+  var jumlah = hitungNotifBaru();
+  jumlahNotifTerakhir = jumlah;
+  if (jumlah > 0) {
+    badge.textContent = jumlah > 9 ? "9+" : String(jumlah);
+    badge.style.display = "flex";
+  } else {
+    badge.style.display = "none";
+  }
+  var panel = document.getElementById("lonceng-panel");
+  if (panel && panel.classList.contains("buka")) isiPanelNotif();
+}
+
+function isiPanelNotif() {
+  var panel = document.getElementById("lonceng-panel");
+  if (!panel) return;
+  panel.innerHTML = "";
+
+  var kepala = buatEl("div", "", "lonceng-kepala");
+  kepala.appendChild(buatEl("strong", "Notifikasi"));
+  var tombolSemua = buatEl("button", "Tandai semua dibaca", "lonceng-semua");
+  tombolSemua.type = "button";
+  tombolSemua.onclick = tandaiSemuaNotifDibaca;
+  kepala.appendChild(tombolSemua);
+  panel.appendChild(kepala);
+
+  var daftar = notifSaya();
+  if (daftar.length === 0) {
+    panel.appendChild(buatEl("p", "Belum ada notifikasi.", "lonceng-kosong"));
+    return;
+  }
+
+  var isi = buatEl("div", "", "lonceng-isi");
+  daftar.slice(0, 30).forEach(function (n) {
+    var item = buatEl("button", "", "lonceng-item" + (n.dibaca ? "" : " baru"));
+    item.type = "button";
+    item.appendChild(buatEl("span", n.ikon, "lonceng-ikon"));
+
+    var kolom = buatEl("div", "", "lonceng-teks");
+    kolom.appendChild(buatEl("p", n.teks));
+    kolom.appendChild(buatEl("small", n.waktu));
+    item.appendChild(kolom);
+
+    item.onclick = function () { bukaNotif(n); };
+    isi.appendChild(item);
+  });
+  panel.appendChild(isi);
+}
+
+// Klik satu notifikasi: tandai dibaca lalu buka halaman tujuan
+function bukaNotif(n) {
+  tandaiNotifDibaca(n.id);
+  var halamanIni = location.pathname.split("/").pop() || "index.html";
+  if (n.tautan && n.tautan !== halamanIni) {
+    location.href = n.tautan;
+  } else {
+    perbaruiLonceng();
+    tutupPanelNotif();
+    location.reload();
+  }
+}
+
+// Klik di luar panel = panel menutup
+document.addEventListener("click", function () {
+  tutupPanelNotif();
+});
+
+// Kalau ada perubahan dari tab lain (misal login sebagai pengrajin di tab lain),
+// angka lonceng ikut diperbarui dan muncul toast untuk notifikasi terbaru.
+window.addEventListener("storage", function (e) {
+  if (e.key !== KUNCI_NOTIF) return;
+  var sebelum = jumlahNotifTerakhir;
+  var sekarang = hitungNotifBaru();
+  perbaruiLonceng();
+  if (sebelum !== -1 && sekarang > sebelum) {
+    var terbaru = notifSaya()[0];
+    if (terbaru) tampilToast("🔔 " + terbaru.teks, "sukses");
+  }
+});
+
+// ---------- ISI NOTIFIKASI UNTUK TIAP KEJADIAN ----------
+
+// Kalimat singkat tentang sisa nego, dipakai di isi notifikasi
+function teksSisaNego(tawaran, oleh) {
+  var sisa = sisaNego(tawaran, oleh);
+  if (sisa === 0) return "Batas nego habis, silakan Terima atau Tolak.";
+  return "Sisa nego kamu: " + sisa + "x.";
+}
+
+// Dipanggil dari responNegosiasi() setelah aksi nego / tolak / terima
+function notifResponNegosiasi(p, t, aksi, sesi) {
+  var olehCustomer = (sesi.role === "customer");
+  var tujuanCustomer = "customer.html";
+  var tujuanPengrajin = "pengrajin.html";
+
+  if (aksi === "nego") {
+    if (olehCustomer) {
+      buatNotif(t.pengrajinEmail, "💬", p.customerNama + " mengajukan nego " + formatRupiah(t.harga) + " untuk " + p.judul + " (" + p.kode + "). " + teksSisaNego(t, "pengrajin"), tujuanPengrajin);
+    } else {
+      buatNotif(p.customerEmail, "💬", t.pengrajinNama + " mengajukan nego balik " + formatRupiah(t.harga) + " untuk " + p.judul + ". " + teksSisaNego(t, "customer"), tujuanCustomer);
+    }
+  } else if (aksi === "tolak") {
+    if (olehCustomer) {
+      buatNotif(t.pengrajinEmail, "❌", "Penawaranmu untuk " + p.judul + " (" + p.kode + ") ditolak customer.", tujuanPengrajin);
+    } else {
+      buatNotif(p.customerEmail, "❌", t.pengrajinNama + " menolak nego untuk " + p.judul + ".", tujuanCustomer);
+    }
+  } else if (aksi === "terima") {
+    if (olehCustomer) {
+      buatNotif(t.pengrajinEmail, "🤝", "DEAL! " + p.customerNama + " menyetujui " + formatRupiah(t.harga) + " untuk " + p.judul + ". Menunggu pembayaran Escrow.", tujuanPengrajin);
+    } else {
+      buatNotif(p.customerEmail, "🤝", "DEAL! " + t.pengrajinNama + " menyetujui " + formatRupiah(t.harga) + " untuk " + p.judul + ". Silakan bayar lewat Escrow.", tujuanCustomer);
+    }
+  }
 }
 
 // ---------- PENJAGA HALAMAN ----------

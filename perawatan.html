@@ -46,69 +46,81 @@
     <section class="section">
       <form class="form" id="form-perawatan" onsubmit="kirimFormPerawatan(event)">
 
-        <div class="row">
+        <!-- INDIKATOR LANGKAH -->
+        <div class="wizard-progres" id="wizard-progres">
+          <div class="wizard-titik aktif"><span>1</span><small>Layanan</small></div>
+          <div class="wizard-titik"><span>2</span><small>Kondisi</small></div>
+          <div class="wizard-titik"><span>3</span><small>Foto &amp; Cek</small></div>
+        </div>
+
+        <p class="form-error" id="form-error"></p>
+
+        <!-- LANGKAH 1: FURNITURE & JENIS PERAWATAN -->
+        <div class="langkah aktif" id="langkah-1">
           <div class="field">
-            <label for="furniture-rawat">Jenis Furniture</label>
-            <select id="furniture-rawat" onchange="ubahEstimasiRawat()">
-              <option value="Meja">Meja</option>
-              <option value="Lemari">Lemari</option>
-              <option value="Rak">Rak</option>
-              <option value="Kursi">Kursi</option>
-              <option value="Dipan">Dipan / Ranjang</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="jenis-rawat">Jenis Perawatan</label>
-            <select id="jenis-rawat" onchange="ubahEstimasiRawat()">
-              <option value="Perbaikan">Perbaikan Struktur</option>
-              <option value="Finishing / Pengecatan">Finishing / Pengecatan</option>
-              <option value="Perawatan Permukaan">Perawatan Permukaan</option>
-            </select>
+            <label>Furniture apa yang mau dirawat?</label>
+            <div class="kartu-grid" id="pilih-furniture"></div>
           </div>
           <div class="field">
-            <label for="kayu-rawat">Jenis Kayu</label>
-            <select id="kayu-rawat">
-              <option value="Tidak Tahu">Tidak Tahu</option>
-              <option value="Jati">Jati</option>
-              <option value="Mahoni">Mahoni</option>
-              <option value="Pinus">Pinus</option>
-              <option value="Plywood">Plywood</option>
-              <option value="Blockboard">Blockboard</option>
-            </select>
+            <label>Jenis perawatan</label>
+            <div class="kartu-grid" id="pilih-perawatan"></div>
           </div>
         </div>
 
-        <div class="field">
-          <label for="lokasi-rawat">Lokasi Pengerjaan</label>
-          <select id="lokasi-rawat">
-            <option value="Pengrajin datang ke rumah customer">Pengrajin datang ke rumah customer</option>
-            <option value="Furniture dijemput ke bengkel pengrajin">Furniture dijemput ke bengkel pengrajin</option>
-          </select>
-        </div>
-
-        <div class="estimasi-box">
-          <div>
-            <small>Perkiraan Durasi Perawatan</small>
-            <strong id="est-rawat-waktu">2–4 hari</strong>
+        <!-- LANGKAH 2: KAYU, KERUSAKAN, LOKASI -->
+        <div class="langkah" id="langkah-2">
+          <div class="field">
+            <label>Apa kondisi furniturenya? (boleh pilih lebih dari satu)</label>
+            <div class="warna-pilihan" id="pilih-kerusakan"></div>
           </div>
-          <div>
-            <small>Kisaran Biaya Awal</small>
-            <strong id="est-rawat-harga">Rp250.000 – Rp450.000</strong>
+
+          <div class="field">
+            <label>Jenis kayu</label>
+            <div class="warna-pilihan" id="pilih-kayu"></div>
+          </div>
+
+          <div class="field">
+            <label>Lokasi pengerjaan</label>
+            <div class="kartu-grid kartu-grid-2" id="pilih-lokasi"></div>
           </div>
         </div>
 
-        <div class="field">
-          <label for="kondisi-rawat">Kondisi Furniture</label>
-          <textarea id="kondisi-rawat" rows="4" required placeholder="Contoh: kaki meja goyang, engsel pintu lemari lepas, atau permukaan kayu tergores"></textarea>
+        <!-- LANGKAH 3: CATATAN, FOTO, RINGKASAN -->
+        <div class="langkah" id="langkah-3">
+          <div class="field">
+            <label for="catatan-rawat">Catatan Tambahan (opsional)</label>
+            <textarea id="catatan-rawat" rows="3" placeholder="Contoh: kerusakan mulai sejak pindahan, kayu sudah berusia 10 tahun"></textarea>
+          </div>
+
+          <div class="field">
+            <label>Foto Kondisi Furniture (opsional)</label>
+            <label class="area-foto" id="area-foto" for="foto-kondisi">
+              <span class="ikon-foto">📷</span>
+              <strong>Ketuk untuk pilih foto, atau tarik ke sini</strong>
+              <small id="info-foto">Maksimal 3 foto</small>
+            </label>
+            <input type="file" id="foto-kondisi" accept="image/*" multiple style="display:none;" onchange="terimaFoto(this.files)">
+            <div class="preview-foto" id="preview-perawatan"></div>
+          </div>
+
+          <div class="field">
+            <label>Cek Pesananmu</label>
+            <div class="ringkas-box" id="ringkas-box"></div>
+          </div>
         </div>
 
-        <div class="field">
-          <label for="foto-kondisi">Foto Kondisi Furniture (opsional, maks 3 gambar)</label>
-          <input id="foto-kondisi" type="file" accept="image/*" multiple onchange="previewFotoPerawatan()">
-          <div class="preview-foto" id="preview-perawatan"></div>
+        <!-- BAR BAWAH: ESTIMASI BIAYA + TOMBOL (selalu terlihat) -->
+        <div class="wizard-bar">
+          <div class="wizard-harga">
+            <small>Perkiraan biaya awal</small>
+            <strong id="est-harga">Rp0 – Rp0</strong>
+            <small>⏱ <span id="est-waktu">-</span></small>
+          </div>
+          <div class="wizard-tombol">
+            <button type="button" class="btn btn-garis" id="btn-kembali" onclick="kembaliLangkah()">← Kembali</button>
+            <button type="submit" class="btn" id="btn-lanjut">Lanjut →</button>
+          </div>
         </div>
-
-        <button class="btn" type="submit">Lanjut ke Menu Negosiasi →</button>
       </form>
     </section>
   </main>

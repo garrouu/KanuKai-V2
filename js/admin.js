@@ -1,9 +1,7 @@
-// =========================================================
 // DASHBOARD ADMIN (admin.html)
 // 1. Verifikasi Pengrajin
 // 2. Pantau Pesanan, Negosiasi & Escrow
 // 3. Daftar Semua Pengguna
-// =========================================================
 
 jagaHalaman("admin");
 
@@ -26,6 +24,11 @@ function ubahVerifikasi(email, status) {
     }
   }
   simpanUsers(users);
+  if (status) {
+    buatNotif(email, "🎉", "Akunmu sudah diverifikasi admin! Sekarang kamu bisa mengajukan penawaran.", "pengrajin.html");
+  } else {
+    buatNotif(email, "⚠️", "Verifikasi akunmu dicabut oleh admin. Hubungi admin untuk informasi lebih lanjut.", "pengrajin.html");
+  }
   tampilToast(status ? "Pengrajin berhasil diverifikasi!" : "Verifikasi pengrajin dicabut.", status ? "sukses" : "");
   tampilAdmin();
 }

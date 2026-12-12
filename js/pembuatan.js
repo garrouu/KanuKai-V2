@@ -1,12 +1,4 @@
-// =========================================================
 // FORMULIR PEMBUATAN FURNITURE (pembuatan.html)
-// Versi wizard 3 langkah:
-//   Langkah 1 = pilih furniture & kayu (kartu)
-//   Langkah 2 = ukuran, warna, laci, cara menerima
-//   Langkah 3 = deskripsi, foto, budget, lalu cek ringkasan
-// Hasil akhirnya SAMA seperti sebelumnya (simpanPesanan), jadi
-// customer.js, pengrajin.js, dan admin.js tidak perlu diubah.
-// =========================================================
 
 // ---------- DATA PILIHAN ----------
 

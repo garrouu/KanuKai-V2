@@ -1,8 +1,6 @@
-// =========================================================
-// HALAMAN BERANDA (index.html)
+// BERANDA (index.html)
 // Statistik ringkas, filter kota, partner cards ala Shopee,
 // dan modal profil pengrajin
-// =========================================================
 
 var kotaAktif = "Semua";
 
